@@ -19,3 +19,23 @@ npm run lint
 ```
 
 Para ejecutar la plataforma completa con MySQL, Redis, MinIO y Mailpit, usa `docker compose up -d --build` desde el repositorio hermano `tesis_backend`.
+
+## Registro y administración de vecinos
+
+- `/registro`: alta con código o enlace de invitación del administrador. La comunidad y el departamento se toman de la invitación.
+- `/usuarios`: administración de cuentas e invitaciones, disponible para administrador y superadministrador. Incluye alta directa, edición, habilitación y revocación de invitaciones.
+- `/notificaciones`: bandeja personal con marcado de lectura.
+- Las incidencias admiten adjuntos privados, búsqueda y paginación desde el servidor y cambios de estado según rol y transición permitida.
+
+Los tokens vencidos o revocados devuelven la interfaz al acceso. Los detalles de SendGrid y permisos están documentados en `tesis_backend/docs/ACCESS_INVITATIONS_AND_SENDGRID.md`.
+
+## Gestión y seguimiento
+
+- Usuarios: alta directa, contraseñas generadas o manuales, cambio obligatorio al ingresar, invitaciones y archivo lógico.
+- Incidencias: detalle con reportante/fecha, fotos privadas, ampliación y estado “Sin foto”, historial y asignación según permisos.
+- Comunidades y proveedores: fichas, altas, edición, búsqueda, paginación y activación/desactivación autorizadas.
+- Informes: filtros mensuales, resumen, vista previa y PDF. Auditoría: eventos relevantes por edificio.
+- Recuperación de contraseña y verificación de correo mediante enlaces temporales; envío gestionado exclusivamente por el backend.
+- Presupuestos: vecino responsable y registro manual con comprobante privado. Alquiler y expensas: cargos por mes y vecino, pendientes y revisión administrativa. Adjuntar un comprobante no verifica automáticamente el pago ni mueve dinero.
+
+La publicación online, migración a Supabase y el ciclo completo de planes/suscripciones siguen pendientes. Ninguna clave privada de SendGrid o de base de datos debe configurarse como variable `VITE_*`.

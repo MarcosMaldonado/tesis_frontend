@@ -3,25 +3,29 @@ import {NavLink,useSearchParams} from 'react-router-dom'
 import {api} from '../lib/api'
 import {errorMessage,label} from '../lib/management'
 import {adamsReturnOrderId} from '../lib/adamspay-return'
+import AdamsDemoCardPreview from './AdamsDemoCardPreview'
 
 const amount=(value,currency)=>new Intl.NumberFormat('es-PY',{style:'currency',currency:currency||'USD',maximumFractionDigits:2}).format(value||0)
 const calendar=value=>value?value.slice(0,10).split('-').reverse().join('/'):'—'
 const time=value=>value?new Date(value).toLocaleString('es-PY'):'—'
 
-function OrderCard({order,onConsult,onRetry,onDiscard,busy,enabled=true}){
+function OrderCard({order,onConsult,onRetry,onDiscard,planName=null,busy,enabled=true}){
+  const [showDemo,setShowDemo]=useState(false)
   const open=['creando','pendiente'].includes(order.estado)
   return <article className="panel saas-payment-card"><div className="saas-current-heading"><div><span className="eyebrow green">AdamsPay · Pruebas</span><h3>{amount(order.monto,order.moneda)} · {label(order.estado)}</h3></div><small>Orden {order.id}</small></div>
     <p>Creada {time(order.created_at)}. La deuda tiene vigencia hasta {time(order.expira_en)}.</p>
     {order.moneda!=='USD'&&<p>Referencia SaaS: {amount(order.precio_usd,'USD')} · Tipo de cambio de prueba: {order.tasa_usd_pyg} PYG/USD.</p>}
     {order.renovado_en&&<p className="success-notice">Renovación registrada el {time(order.renovado_en)}. Nuevo vencimiento: {calendar(order.vencimiento_nuevo)}.</p>}
     {order.incidencia&&<p className="alert" role="alert">{order.incidencia}</p>}
-    {open&&<div className="button-row">{order.url_pago&&<a className="primary" href={order.url_pago} target="_blank" rel="noopener noreferrer">Abrir pago en AdamsPay (Pruebas)</a>}<button className="secondary" disabled={busy||!enabled} onClick={()=>onConsult(order.id)}>Consultar y confirmar estado</button>{order.estado==='creando'&&onRetry&&<button className="secondary" disabled={busy||!enabled} onClick={()=>onRetry(order)}>Recuperar la misma orden</button>}</div>}
+    {open&&<div className="button-row">{order.url_pago&&<button className="primary" disabled={busy||!enabled} onClick={()=>setShowDemo(true)}>Elegir método simulado y continuar</button>}<button className="secondary" disabled={busy||!enabled} onClick={()=>onConsult(order.id)}>Consultar y confirmar estado</button>{order.estado==='creando'&&onRetry&&<button className="secondary" disabled={busy||!enabled} onClick={()=>onRetry(order)}>Recuperar la misma orden</button>}</div>}
+    {showDemo&&<AdamsDemoCardPreview quote={order} planName={planName} order={order} busy={busy} onClose={()=>setShowDemo(false)}/>}
     {order.estado==='creando'&&!order.url_pago&&onDiscard&&<button className="secondary" disabled={busy||!enabled} onClick={()=>onDiscard(order)}>Revisar y descartar intento no creado</button>}
     <p className="muted">No se mueve dinero real. Abrir el enlace o volver a la aplicación no confirma el pago: el servidor consulta AdamsPay antes de renovar.</p>
   </article>
 }
 
 export default function SaasRenewalPayments({communityId,subscription,settings,onChanged,communityActive}){
+  const [previewOnly,setPreviewOnly]=useState(false)
   const [discarding,setDiscarding]=useState(null)
   const [result,setResult]=useState(null),[page,setPage]=useState(1),[busy,setBusy]=useState(false),[error,setError]=useState(''),[success,setSuccess]=useState(''),[confirmation,setConfirmation]=useState(null)
   const load=useCallback(async()=>{const {data}=await api.get(`/comunidades/${communityId}/suscripcion/cobros`,{params:{page}});setResult(data)},[communityId,page])
@@ -34,7 +38,7 @@ export default function SaasRenewalPayments({communityId,subscription,settings,o
     const request=existing?{nonce:crypto.randomUUID(),version:existing.version_suscripcion,quote:{moneda:existing.moneda,monto:existing.monto}}:confirmation
     if(!request?.quote)return
     setBusy(true);setError('');setSuccess('')
-    try{const {data}=await api.post(`/comunidades/${communityId}/suscripcion/checkout`,{version:request.version,solicitud_id:request.nonce,confirmar:true,moneda_confirmada:request.quote.moneda,monto_confirmado:request.quote.monto});setConfirmation(null);await load();await onChanged();setSuccess(data.renovado_en?'Pago de pruebas confirmado y renovación registrada.':'Orden preparada. Abrí la página de AdamsPay para simular el pago; el vencimiento todavía no cambió.')}
+    try{const {data}=await api.post(`/comunidades/${communityId}/suscripcion/checkout`,{version:request.version,solicitud_id:request.nonce,confirmar:true,moneda_confirmada:request.quote.moneda,monto_confirmado:request.quote.monto});await load();await onChanged();setSuccess(data.renovado_en?'Pago de pruebas confirmado y renovación registrada.':'Orden preparada. Continuá desde la vista de tarjeta demo hacia AdamsPay; el vencimiento todavía no cambió.');return data}
     catch(err){setError(errorMessage(err));await load().catch(()=>{})}finally{setBusy(false)}
   }
   const consult=async id=>{setBusy(true);setError('');setSuccess('');try{const {data}=await api.post(`/saas/cobros/${id}/consultar`);await load();await onChanged();setSuccess(data.estado==='pagado'?'Pago confirmado en AdamsPay de pruebas. La renovación se aplicó una sola vez.':data.estado==='revision'?'La operación requiere revisión administrativa.':`Estado consultado: ${label(data.estado)}. No se renovó por una simple redirección.`)}catch(err){setError(errorMessage(err))}finally{setBusy(false)}}
@@ -47,12 +51,13 @@ export default function SaasRenewalPayments({communityId,subscription,settings,o
     <p>AdamsPay se abre en otra pestaña. Si no hay retorno automático, cerrá esa pestaña o volvé a “Mi suscripción” y presioná “Consultar y confirmar estado” en la orden. No hace falta una URL de retorno para esta consulta manual.</p>
     {settings?.habilitado&&!settings.webhook_listo&&<p className="muted">Webhook pendiente de configuración. Para esta demo local podrás volver y usar “Consultar y confirmar estado”; la consulta se valida desde el servidor.</p>}
     {openOrder&&<p className="notice">Ya hay un intento abierto de {amount(openOrder.monto,openOrder.moneda)}. Consultá esa orden o, si no llegó a crearse, usá “Revisar y descartar intento no creado” más abajo antes de iniciar otro cobro. Su importe no se convertirá automáticamente.</p>}
-    <button className="primary" disabled={!enabled||!canRenew||busy||!quote||!!openOrder||!result} onClick={begin}>Renovar con AdamsPay (Pruebas)</button>
-    {confirmation&&<section className="confirmation-panel" role="alertdialog" aria-label="Confirmar cobro de prueba"><h3>Confirmar orden de renovación</h3><p>{amount(confirmation.quote.monto,confirmation.quote.moneda)} por un mes. Se creará una deuda en el entorno de Pruebas de AdamsPay, no un cargo real. La suscripción se renovará después de confirmar el pago de prueba.</p><div className="button-row"><button className="secondary" disabled={busy} onClick={()=>setConfirmation(null)}>Volver</button><button className="primary" disabled={busy} onClick={()=>create()}>{busy?'Preparando…':'Crear orden de prueba'}</button></div></section>}
+    <div className="button-row"><button className="primary" disabled={!enabled||!canRenew||busy||!quote||!!openOrder||!result} onClick={begin}>Renovar suscripción</button>{quote&&<button className="secondary" disabled={busy} onClick={()=>setPreviewOnly(true)}>Ver métodos de pago demo</button>}</div>
+    {confirmation&&<AdamsDemoCardPreview quote={confirmation.quote} planName={subscription?.plan.nombre} busy={busy} error={error} onPrepare={()=>create()} onClose={()=>setConfirmation(null)}/>}
+    {previewOnly&&quote&&<AdamsDemoCardPreview quote={quote} planName={subscription?.plan.nombre} previewOnly onClose={()=>setPreviewOnly(false)}/>}
   </div></article>
     {error&&<div className="alert" role="alert">{error}</div>}{success&&<div className="success-notice" role="status">{success}</div>}
     {discarding&&<section className="panel confirmation-panel" role="alertdialog" aria-label="Confirmar revisión de intento"><h3>Revisar intento de {amount(discarding.monto,discarding.moneda)}</h3><p>Se consultará AdamsPay. Solo si la deuda no existe se cerrará este intento local, conservando su moneda, importe e historial. No cancela deudas externas ni pagos; después podrás confirmar una nueva orden en guaraníes.</p><div className="button-row"><button className="secondary" disabled={busy} onClick={()=>setDiscarding(null)}>Volver</button><button className="primary" disabled={busy} onClick={discard}>Consultar y descartar si no existe</button></div></section>}
-    {result?.data.map(order=><OrderCard key={order.id} order={order} onConsult={consult} onRetry={order.moneda===quote?.moneda&&Number(order.monto)===Number(quote?.monto)?create:null} onDiscard={setDiscarding} busy={busy} enabled={!!enabled}/>)}
+    {result?.data.map(order=><OrderCard key={order.id} order={order} planName={Number(order.plan_id)===Number(subscription?.plan.id_plan)?subscription?.plan.nombre:null} onConsult={consult} onRetry={order.moneda===quote?.moneda&&Number(order.monto)===Number(quote?.monto)?create:null} onDiscard={setDiscarding} busy={busy} enabled={!!enabled}/>)}
     {result?.total===0&&<p className="muted">Todavía no hay órdenes de renovación enviadas a AdamsPay desde esta comunidad.</p>}
     {result&&result.last_page>1&&<div className="pagination"><button className="secondary" disabled={busy||page===1} onClick={()=>setPage(p=>p-1)}>Anterior</button><span>Página {result.current_page} de {result.last_page}</span><button className="secondary" disabled={busy||page>=result.last_page} onClick={()=>setPage(p=>p+1)}>Siguiente</button></div>}
   </section>

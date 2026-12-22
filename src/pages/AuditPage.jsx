@@ -2,9 +2,10 @@ import {useEffect,useState} from 'react'
 import {ClipboardList} from 'lucide-react'
 import {api} from '../lib/api'
 
-const entities={usuario:'Usuarios y accesos',invitacion:'Invitaciones',incidencia:'Incidencias',pago:'Pagos',proveedor:'Proveedores',comunidad:'Edificios'}
+const entities={usuario:'Usuarios y accesos',invitacion:'Invitaciones',incidencia:'Incidencias',pago:'Pagos',proveedor:'Proveedores',comunidad:'Edificios',suscripcion:'Suscripciones SaaS',unidad:'Unidades del edificio'}
 const actions={crear_cargo:'Presupuesto / mensualidad creado',registrar_pago:'Pago registrado con comprobante',verificar_pago:'Pago verificado',rechazar_comprobante:'Comprobante rechazado',verificar_pago_historico:'Pago histórico verificado',asignar_responsable_pago:'Responsable del pago actualizado',descargar_informe:'Informe mensual descargado',desactivar:'Proveedor desactivado',reactivar:'Proveedor reactivado',recuperar_password:'Contraseña recuperada por correo',verificar_correo:'Correo verificado',solicitar_verificacion:'Verificación de correo solicitada',iniciar_sesion:'Inicio de sesión',cerrar_sesion:'Cierre de sesión',acceso_rechazado:'Intento de acceso rechazado',adjuntar_fotos:'Fotografías adjuntadas',crear:'Alta / registro',actualizar:'Actualización',asignar:'Asignación de proveedor',cambiar_estado:'Cambio de estado',confirmar_demo:'Pago de prueba confirmado',revocar:'Invitación revocada',eliminar:'Eliminación del listado',cambiar_password:'Contraseña cambiada por el usuario',restablecer_password:'Contraseña restablecida por administración',registro_invitacion:'Registro mediante invitación',actualizar_datos_bancarios:'Datos bancarios modificados'}
 const display=value=>value===null?'—':typeof value==='boolean'?(value?'Sí':'No'):String(value).replaceAll('_',' ')
+Object.assign(actions,{saas_contratar:'Plan SaaS seleccionado',saas_cambiar_plan:'Plan SaaS cambiado',saas_renovar:'Suscripción renovada',saas_cancelar:'Suscripción cancelada',saas_suspender:'Suscripción suspendida',saas_reactivar:'Suscripción reactivada'})
 
 export default function AuditPage(){
   const [filters,setFilters]=useState({entidad:'',desde:'',hasta:''}),[page,setPage]=useState(1),[result,setResult]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)

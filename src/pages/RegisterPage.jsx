@@ -35,7 +35,7 @@ export default function RegisterPage(){
   }
   const field=(key,value)=>setForm(f=>({...f,[key]:value}))
   return <main className="registration-shell"><section className="registration-card">
-    <div className="brand"><span className="brand-mark"><Ticket/></span><span>Gestión de <b>Incidencias</b></span></div>
+    <div className="brand"><span className="brand-mark"><Ticket/></span><span>IncidentClicPy</span></div>
     <span className="eyebrow green">Tu comunidad, conectada</span><h1>Creá tu cuenta de vecino</h1>
     <p className="muted">Usá la invitación que te entregó la administración de tu edificio.</p>
     {error&&<div className="alert" role="alert">{error}</div>}

@@ -49,7 +49,7 @@ export default function PaymentRecordPage(){
     try{if(review.legacy)await api.patch(`/pagos/${id}/verificar-historico`,{motivo:reason});else await api.patch(`/comprobantes/${review.id}/revisar`,{decision:review.decision,motivo:reason||null});await load();setReview(null);setReason('');setSuccess(review.decision==='rechazar'?'Comprobante rechazado. El vecino puede presentar uno nuevo.':'Pago verificado y registrado en auditoría.')}
     catch(err){setError(errorMessage(err))}finally{setBusy(false)}
   }
-  if(!payment)return <><NavLink className="back-link" to="/presupuestos"><ArrowLeft size={17}/>Volver a presupuestos</NavLink>{error?<div className="alert" role="alert">{error}</div>:<p className="detail-loading">Cargando registro de pago…</p>}</>
+  if(!payment)return <><NavLink className="back-link" to={user.role.nombre==='vecino'?'/mensualidades':'/presupuestos'}><ArrowLeft size={17}/>Volver a {user.role.nombre==='vecino'?'mis mensualidades':'presupuestos'}</NavLink>{error?<div className="alert" role="alert">{error}</div>:<p className="detail-loading">Cargando registro de pago…</p>}</>
   const monthly=payment.tipo!=='presupuesto',pending=payment.comprobantes.find(c=>c.estado_revision==='pendiente')
   const canRegister=payment.estado_pago==='pendiente'&&!pending&&!payment.verificado_en&&(manager||(user.role.nombre==='vecino'&&payment.pago_por_vecino&&payment.usuario_id===user.id_usuario))
   const openReview=(receipt,decision,legacy=false)=>{setReview({id:receipt?.id,decision,legacy});setReason('');setSuccess('')}

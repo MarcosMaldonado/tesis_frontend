@@ -4,11 +4,12 @@ import {ArrowLeft,Building2,Plus,Search} from 'lucide-react'
 import {api} from '../lib/api'
 import {useAuth} from '../context/AuthContext'
 import {errorMessage,label} from '../lib/management'
+import SaasReferencePrice from '../components/SaasReferencePrice'
 
 const blank={nombre:'',direccion:'',ciudad:'Asunción',telefono:'',email_admin:''}
 function CommunityPlan({plan,communityId,isSuper}){
   const price=plan?new Intl.NumberFormat('es-PY',{style:'currency',currency:plan.moneda,maximumFractionDigits:0}).format(plan.precio_mensual):null
-  return <td><strong>{plan?.nombre||'Sin plan SaaS seleccionado'}</strong>{plan?<><span>{price} / mes</span><span>Suscripción {label(plan.estado).toLowerCase()}</span></>:<span>No hay mensualidad SaaS asignada</span>}<NavLink className="assign-link" to={isSuper?`/planes?comunidad=${communityId}`:'/planes'}>{plan?'Ver plan':'Asignar plan'}</NavLink></td>
+  return <td><strong>{plan?.nombre||'Sin plan SaaS seleccionado'}</strong>{plan?<><span>{price} / mes</span><SaasReferencePrice reference={plan.referencia_pyg}/><span>Suscripción {label(plan.estado).toLowerCase()}</span></>:<span>No hay mensualidad SaaS asignada</span>}<NavLink className="assign-link" to={isSuper?`/planes?comunidad=${communityId}`:'/planes'}>{plan?'Ver plan':'Asignar plan'}</NavLink></td>
 }
 function CommunityForm({initial=blank,onSave,onCancel,busy}){
   const [form,setForm]=useState(()=>({...blank,...Object.fromEntries(Object.keys(blank).map(key=>[key,initial[key]||blank[key]]))}))

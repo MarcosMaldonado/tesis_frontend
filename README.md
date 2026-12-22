@@ -1,4 +1,4 @@
-# Gestión de Incidencias — Frontend
+# IncidentClicPy — Frontend
 
 SPA responsive construida con React 19, Vite, React Router, Axios, Tailwind CSS y Lucide. Presenta experiencias adaptadas para superadministrador, administrador, vecino y proveedor.
 
@@ -36,10 +36,12 @@ Los tokens vencidos o revocados devuelven la interfaz al acceso. Los detalles de
 - Comunidades y proveedores: fichas, altas, edición, búsqueda, paginación y activación/desactivación autorizadas.
 - Informes: filtros mensuales, resumen, vista previa y PDF. Auditoría: eventos relevantes por edificio.
 - Recuperación de contraseña y verificación de correo mediante enlaces temporales; envío gestionado exclusivamente por el backend.
-- Presupuestos: vecino responsable y registro manual con comprobante privado. Alquiler y expensas: cargos por mes y vecino, pendientes y revisión administrativa. Adjuntar un comprobante no verifica automáticamente el pago ni mueve dinero.
+- Presupuestos: gestión según perfil administrativo/proveedor, responsable y registro manual con comprobante privado. No está en el menú ni disponible por URL para el vecino; la API también bloquea presupuestos asignados, sus detalles e imágenes. El vecino conserva **Mis mensualidades** para sus alquileres/expensas y comprobantes. Adjuntar un comprobante no verifica automáticamente el pago ni mueve dinero.
 
 La publicación online y migración a Supabase siguen pendientes. Ninguna clave privada de SendGrid o de base de datos debe configurarse como variable `VITE_*`.
 
 ## Planes y suscripciones
 
 `/planes` muestra **Planes SaaS** al superadministrador (catálogo, comunidades y contratantes) y **Mi suscripción** al administrador (su comunidad, cambios/renovación e historial). Tarifas mensuales fijas USD 15/30/50, capacidades 20/50/sin máximo definido, catálogo de unidades y porcentaje utilizado/disponible cuando hay límite finito. Una selección exige confirmación y no procesa cobros. El plan anterior de demo se conserva hasta una selección explícita; no se contrata automáticamente en nombre del usuario. Reglas completas en `tesis_backend/docs/SAAS_PLANS_AND_SUBSCRIPTIONS.md`.
+
+La renovación Básico de Arasy con AdamsPay de **Pruebas** fue validada: PYG 97.500 a la referencia acordada de 6500 PYG/USD, checkout Simulador y transacción 4408093008616 Cobrada. Catálogo y suscripción muestran USD y referencia en guaraníes. `/suscripcion/retorno` acepta `doc_id` real y `doc` legacy sin confirmar pagos por parámetros de URL; la API consulta al proveedor y aplica una sola renovación. No se capturan tarjetas completas ni CVV. No hay producción ni webhook público habilitado. Configuración privada y evidencia: `tesis_backend/docs/ADAMSPAY_SAAS_SANDBOX.md`. Pruebas del retorno: `npm test`.

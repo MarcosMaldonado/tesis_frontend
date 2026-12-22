@@ -6,7 +6,7 @@ import {useAuth} from '../context/AuthContext'
 import {errorMessage} from '../lib/management'
 
 function Frame({title,description,children}){
-  return <main className="registration-shell"><article className="registration-card"><span className="eyebrow green">Gestión de Incidencias · Acceso</span><h1>{title}</h1><p className="muted">{description}</p>{children}<NavLink className="registration-link" to="/login">Volver a ingresar</NavLink></article></main>
+  return <main className="registration-shell"><article className="registration-card"><span className="eyebrow green">IncidentClicPy · Acceso</span><h1>{title}</h1><p className="muted">{description}</p>{children}<NavLink className="registration-link" to="/login">Volver a ingresar</NavLink></article></main>
 }
 
 export function ForgotPasswordPage(){

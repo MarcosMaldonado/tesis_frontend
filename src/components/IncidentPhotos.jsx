@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Camera,ImageOff,Upload,X} from 'lucide-react'
 import {api} from '../lib/api'
 import {useAuth} from '../context/AuthContext'
+import {validateUploads} from '../lib/upload-limits'
 
 const isPhoto=file=>['image/jpeg','image/png','image/webp'].includes(file.tipo_archivo)
 
@@ -37,14 +38,17 @@ export default function IncidentPhotos({item,onUpdated}){
   const canUpload=item.estado_actual!=='cerrado'&&(item.archivos?.length||0)<5&&(['administrador','superadministrador','proveedor'].includes(user.role.nombre)||Number(item.vecino_id)===Number(user.id_usuario))
   const choose=e=>{
     const chosen=Array.from(e.target.files),remaining=5-(item.archivos?.length||0)
-    if(chosen.length>remaining||chosen.some(file=>file.size>2*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type))){setError(`Elegí hasta ${remaining} fotos JPG, PNG o WebP de 2 MB cada una.`);e.target.value='';setFiles([]);return}
+    if(!chosen.length)return
+    const validation=validateUploads(chosen,{photosOnly:true,maxCount:remaining})
+    if(validation){setError(validation);e.target.value='';setFiles([]);return}
     setFiles(chosen);setError('')
   }
   const upload=async(e)=>{
     e.preventDefault();setBusy(true);setError('');const data=new FormData();files.forEach(file=>data.append('archivos[]',file))
+    data.append('cantidad_archivos',String(files.length))
     try{await api.post(`/incidencias/${item.id_incidencia}/fotos`,data);setFiles([]);if(input.current)input.current.value='';await onUpdated()}
     catch(err){setError(Object.values(err.response?.data?.errors||{}).flat().join(' ')||err.response?.data?.message||'No se pudieron guardar las fotos.')}
     finally{setBusy(false)}
   }
-  return <section className="incident-photos"><h3><Camera size={19}/>Fotografías de la incidencia</h3>{photos.length?<div className="photo-grid">{photos.map(file=><PrivatePhoto file={file} key={file.id_archivo}/>)}</div>:<div className="photo-empty"><ImageOff size={30}/><strong>Sin foto</strong><p>No se adjuntaron fotografías a esta incidencia.</p></div>}{canUpload&&<form className="management-form photo-upload" onSubmit={upload}><label className="file-picker"><span><Camera size={17}/>Agregar fotos</span><input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={choose} disabled={busy}/><small>JPG, PNG o WebP, hasta 2 MB por foto. Máximo 5 archivos por incidencia.</small></label><SelectedPhotos files={files}/>{files.length>0&&<button className="primary" disabled={busy}><Upload size={16}/>{busy?'Subiendo…':'Guardar fotos'}</button>}</form>}{error&&<div className="alert" role="alert">{error}</div>}</section>
+  return <section className="incident-photos"><h3><Camera size={19}/>Fotografías de la incidencia</h3>{photos.length?<div className="photo-grid">{photos.map(file=><PrivatePhoto file={file} key={file.id_archivo}/>)}</div>:<div className="photo-empty"><ImageOff size={30}/><strong>Sin foto</strong><p>No se adjuntaron fotografías a esta incidencia.</p></div>}{canUpload&&<form className="management-form photo-upload" onSubmit={upload}><label className="file-picker"><span><Camera size={17}/>Agregar fotos</span><input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={choose} disabled={busy}/><small>JPG, PNG o WebP, hasta 5 MB por foto. Máximo 5 archivos por incidencia.</small></label><SelectedPhotos files={files}/>{files.length>0&&<button className="primary" disabled={busy}><Upload size={16}/>{busy?'Subiendo…':'Guardar fotos'}</button>}</form>}{error&&<div className="alert" role="alert">{error}</div>}</section>
 }

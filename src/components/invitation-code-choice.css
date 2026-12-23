@@ -1,0 +1,5 @@
+.management-form .invitation-code-choice{min-width:0;border:1px solid #dbe6e2;border-radius:12px;padding:16px;margin:0;display:flex;flex-direction:column;gap:13px}
+.invitation-code-choice legend{font-size:13px;font-weight:700;padding:0 6px}
+.management-form .invitation-code-choice .checkbox-label{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0;font-size:13px;cursor:pointer}
+.invitation-code-choice input[type=radio]{width:17px;height:17px;flex:none;margin:0;accent-color:#17685e}
+.invitation-code-choice .button-row{gap:16px;flex-wrap:wrap}.invitation-code-choice .muted{margin:0;font-size:12px;line-height:1.6}
